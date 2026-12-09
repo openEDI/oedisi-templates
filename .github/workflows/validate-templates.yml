@@ -1,0 +1,90 @@
+name: Validate templates
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate template files and categories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify template files and categories
+        run: |
+          python3 - <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          settings_path = Path("settings.json")
+          if not settings_path.is_file():
+              print("::error::settings.json is missing")
+              sys.exit(1)
+          try:
+              settings = json.loads(settings_path.read_text(encoding="utf-8"))
+          except (OSError, json.JSONDecodeError) as error:
+              print(f"::error file=settings.json::Unable to read valid settings: {error}")
+              sys.exit(1)
+
+          categories = settings.get("categories") if isinstance(settings, dict) else None
+          if (
+              not isinstance(categories, list)
+              or not categories
+              or any(not isinstance(category, str) or not category.strip() for category in categories)
+              or len(categories) != len(set(categories))
+          ):
+              print("::error file=settings.json::Expected a non-empty list of unique category strings")
+              sys.exit(1)
+          valid_categories = set(categories)
+
+          root = Path("templates")
+          if not root.is_dir():
+              print("::error::templates/ directory is missing")
+              sys.exit(1)
+
+          template_dirs = sorted(path for path in root.iterdir() if path.is_dir())
+          if not template_dirs:
+              print("::error::No template folders found under templates/")
+              sys.exit(1)
+
+          missing = [
+              f"{directory}/{filename}"
+              for directory in template_dirs
+              for filename in ("template.json", "notebook.ipynb")
+              if not (directory / filename).is_file()
+          ]
+          if missing:
+              for path in missing:
+                  print(f"::error file={path}::Required file is missing")
+              sys.exit(1)
+
+          invalid_categories = []
+          for directory in template_dirs:
+              template_path = directory / "template.json"
+              try:
+                  template = json.loads(template_path.read_text(encoding="utf-8"))
+              except (OSError, json.JSONDecodeError) as error:
+                  print(f"::error file={template_path}::Unable to read valid template JSON: {error}")
+                  sys.exit(1)
+
+              category = template.get("category") if isinstance(template, dict) else None
+              if not isinstance(category, str) or category not in valid_categories:
+                  invalid_categories.append((template_path, category))
+
+          if invalid_categories:
+              for path, category in invalid_categories:
+                  print(
+                      f"::error file={path}::Invalid or missing category {category!r}; "
+                      f"valid categories: {', '.join(sorted(valid_categories))}"
+                  )
+              sys.exit(1)
+
+          print(f"Validated {len(template_dirs)} template folders.")
+          PY
