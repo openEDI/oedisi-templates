@@ -1,0 +1,23 @@
+{
+  "categories": [
+    "distribution-state-estimation",
+    "optimal-power-flow",
+    "emt-simulation",
+    "oscillation-detection",
+    "ev-scheduling"
+  ],
+  "compatible_versions": {
+    "oedisi-frontend-app": {
+      "version": null,
+      "status": "pending-release"
+    },
+    "oedisi-components": {
+      "version": "v1.0.0",
+      "status": "released"
+    },
+    "oedisi": {
+      "version": "v3.0.2",
+      "status": "released"
+    }
+  }
+}
