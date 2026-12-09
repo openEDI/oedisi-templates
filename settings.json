@@ -4,7 +4,8 @@
     "optimal-power-flow",
     "emt-simulation",
     "oscillation-detection",
-    "ev-scheduling"
+    "ev-scheduling",
+    "custom"
   ],
   "compatible_versions": {
     "oedisi-frontend-app": {
